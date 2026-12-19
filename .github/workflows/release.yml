@@ -30,6 +30,8 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v6
 
+      - uses: android-actions/setup-android@v3
+
       - name: Install Android SDK platform
         run: sdkmanager "platforms;android-36"
 
