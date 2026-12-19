@@ -2,6 +2,8 @@ name: Build ZArchiver patches
 
 on:
   push:
+    branches:
+      - 'zu-extras'
     tags:
       - 'v*'
   workflow_dispatch:
