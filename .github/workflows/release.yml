@@ -30,10 +30,13 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v6
 
-      - uses: android-actions/setup-android@v3
-
       - name: Install Android SDK platform
-        run: sdkmanager "platforms;android-36"
+        run: |
+          export ANDROID_HOME="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          echo "ANDROID_HOME=$ANDROID_HOME" >> "$GITHUB_ENV"
+          sdkmanager="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          if [[ ! -x "$sdkmanager" ]]; then sdkmanager="$(command -v sdkmanager)"; fi
+          "$sdkmanager" "platforms;android-36"
 
       - name: Build and verify MPP
         id: bundle
