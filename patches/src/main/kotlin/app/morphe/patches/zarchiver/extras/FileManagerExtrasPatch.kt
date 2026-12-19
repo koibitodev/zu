@@ -34,7 +34,6 @@ val fileManagerExtrasPatch = patch(
             .methods.single { it.name == "onActivityCreated" }
         settings.addInstructions(0, "invoke-static/range {p0 .. p0}, $EXTRAS->settings(Landroid/preference/PreferenceFragment;)V")
 
-
         val shizuku = mutableClassDefBy("Ln0/a;").methods.single { it.name == "g" && it.returnType == "Z" }
         val check = shizuku.implementation!!.instructions.withIndex().single {
             it.value.getReference<MethodReference>()?.name == "getPackageManager"
@@ -77,7 +76,7 @@ val fileManagerExtrasPatch = patch(
         createMenu.addInstructions(end.index, "invoke-static/range {p0 .. p1}, $EXTRAS->mainMenu($ACTIVITY$MENU)V")
 
         val opened = main.methods.single { it.name == "onMenuOpened" }
-        val stock = opened.implementation!!.instructions.withIndex().single { 
+        val stock = opened.implementation!!.instructions.withIndex().single {
             it.value.getReference<MethodReference>()?.let { ref -> ref.definingClass == "La0/c;" && ref.name == "onMenuOpened" } == true
         }
         opened.addInstructions(stock.index + 2, """
