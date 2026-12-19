@@ -17,7 +17,17 @@ Upstream snapshot: 1.107.0 (December 17, 2026). The standalone bundle defaults t
 | Saved passwords | Saves and reuses archive passwords (Android 6+) |
 | Unlock themes | Enables six color themes in settings |
 
-All four original patch implementations, fingerprints and the three injected Java source files are unchanged.
+| File manager extras | Shizuku package preference, configurable action menus, Termux launch and local Trash |
+
+### File manager extras
+
+- Settings → Root → Shizuku package name. The package check uses the saved name; the normal Shizuku binder and permission protocol remains unchanged. A renamed manager must still implement the stock Shizuku protocol and deliver a binder to ZArchiver.
+- Settings → Interface (GUI): File actions, Folder actions, Selected items, Directory menu and Tools menu. Check/uncheck actions, move them up/down, then confirm. Reset restores stock order and visibility. Native applicability rules still apply; Settings is kept accessible. The directory menu customizes About, Exit and Open in Termux; the tools submenu controls file-operation actions.
+- Open in Termux: for ordinary local directories, uses the official Termux RUN_COMMAND service to start a foreground Bash login session in that directory. In Termux, enable `allow-external-apps=true` in `~/.termux/termux.properties`, run `termux-reload-settings`, grant the Run command permission when prompted, then retry. Standard Termux package only.
+- Trash: appears beside Delete in supported local context menus and in Tools with a selection. Moves items to `/storage/emulated/0/.trashcan/<unique-id>/<original-name>`. The unique folder avoids overwrites. Only internal shared-storage moves are supported in this initial version; SAF-only document URIs, root, archive, plugin and cross-volume operations are not supported. Failed moves leave originals intact.
+- Existing patch logic is retained; the compatibility minimum Android SDK is corrected to 23 to match the supplied APK. The native archive update JNI symbol was verified in its arm64 libcontrol.so.
+- Runtime and patch-application validation are still required on stock version 1.0.10 (101035). Do not use the extras patch with unverified newer versions.
+
 
 ## Build with GitHub Actions
 

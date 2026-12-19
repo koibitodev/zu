@@ -9,3 +9,7 @@ internal val zarchiverSavedPasswordsExtensionPatch = patch {
 internal val zarchiverEditArchivesExtensionPatch = patch {
     extendWithLicensed("extensions/hxreborn/zarchiver-edit-archives.mpe")
 }
+
+internal val zarchiverFileManagerExtrasExtensionPatch = patch {
+    extendWithLicensed("extensions/hxreborn/zarchiver-file-manager-extras.mpe")
+}

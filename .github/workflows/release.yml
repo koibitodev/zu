@@ -56,6 +56,7 @@ jobs:
           unzip -p "$bundle" META-INF/MANIFEST.MF | tr -d '\r' | grep -Fx "Version: $version"
           unzip -Z1 "$bundle" | grep -Fx 'extensions/hxreborn/zarchiver-edit-archives.mpe'
           unzip -Z1 "$bundle" | grep -Fx 'extensions/hxreborn/zarchiver-saved-passwords.mpe'
+          unzip -Z1 "$bundle" | grep -Fx 'extensions/hxreborn/zarchiver-file-manager-extras.mpe'
           jq --arg version "$version" '.version = $version' patches-list.json > patches-list.tmp
           mv patches-list.tmp patches-list.json
           jq -e '(.patches | length > 0) and all(.patches[]; (.compatiblePackages | length > 0) and all(.compatiblePackages[]; .packageName == "ru.zdevs.zarchiver"))' patches-list.json
