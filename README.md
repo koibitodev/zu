@@ -2,7 +2,7 @@
 
 A ZArchiver-only source distribution derived from [hxreborn/morphe-patches](https://github.com/hxreborn/morphe-patches), compatible with the Morphe patching ecosystem. Contains material by hxreborn. This is a modified derivative, not an official ZArchiver or Morphe project.
 
-Upstream snapshot: 1.107.0 (December 17, 2026). The standalone bundle defaults to version 1.0.2.
+Upstream snapshot: 1.107.0 (December 17, 2026). The standalone bundle defaults to version 1.0.3.
 
 ## Supported application
 
@@ -24,7 +24,7 @@ Upstream snapshot: 1.107.0 (December 17, 2026). The standalone bundle defaults t
 - Settings → Interface (GUI): separate controls for long-press files/folders, selected items, single-tap file actions, directory actions, Tools, New, Add and Selection submenus. Check/uncheck actions, move them up/down and save; Reset restores stock ordering. Native availability still applies, and Settings stays accessible. All settings use the application's default SharedPreferences and are included in its existing backup/restore.
 - Open in Termux: available in the directory menu, including the selection action mode. Supports local/root filesystem paths and mapped primary-storage SAF paths; Termux itself must have permission to read the directory. Uses the official RunCommandService, with a new foreground Bash session and the current working directory. Set `allow-external-apps=true` in `~/.termux/termux.properties`, run `termux-reload-settings`, grant the Run command permission, and retry. Standard Termux package only.
 - Open Editor: launch ZArchiver's own text editor for a single file (local, root or supported SAF). Known media, archives and binary extensions are excluded case-insensitively; unknown or extensionless names are allowed. Add custom exclusions in GUI → Editor excluded extensions, separated by spaces (leading dots optional). Native editor limits, including 10 MB, remain unchanged. Archive entries and plugin paths are not opened by this new standalone action.
-- Trash: appears beside the native Delete action when applicable, and in Tools for a selection. Uses a distinct icon and optional GUI → Confirm before moving to Trash (off by default). Moves supported files to `/storage/emulated/0/.trashcan/<unique-id>/<original-name>` without replacing items, copying or permanently deleting originals. Unavailable or failed moves leave originals intact. Only direct local primary-storage moves are supported.
+- Trash: appears beside the native Delete action when applicable, and in Tools for a selection. Uses a distinct icon and optional GUI → Confirm before moving to Trash (off by default). Moves supported files to `/storage/emulated/0/.trashcan/<unique-id>/<original-name>` without replacing items, copying or permanently deleting originals. Successful moves are silent; failures are reported. The affected file panels refresh immediately using the native file-operation completion path, preserving scroll position. Unavailable or failed moves leave originals intact. Only direct local primary-storage moves are supported.
 - Fixed the existing license-resource lookup for Morphe patcher 2.9.0; the compatibility minimum Android SDK is corrected to 23 to match the supplied APK. The native archive update JNI symbol was verified in its arm64 libcontrol.so.
 - Runtime and patch-application validation are still required on stock version 1.0.10 (101035). Do not use the extras patch with unverified newer versions.
 

@@ -479,25 +479,60 @@ public final class FileManagerExtras {
     private static void moveToTrash(Activity a,List<File> selected){
         new Thread(()->{
             int moved=0;
+            Set<File> changedDirs=new HashSet<>();
             File root=Environment.getExternalStorageDirectory(),trash=new File(root,".trashcan");
             for(File source:selected)try{
                 File canonical=source.getCanonicalFile(),destRoot=trash.getCanonicalFile();
                 String src=canonical.getPath(),dst=destRoot.getPath();
                 if(!src.startsWith(root.getCanonicalPath()+"/")||src.equals(dst)||src.startsWith(dst+"/")||dst.startsWith(src+"/"))continue;
-                if(!trash.isDirectory()&&!trash.mkdir())continue;
+                if(!trash.isDirectory()){
+                    if(!trash.mkdir())continue;
+                    changedDirs.add(root.getCanonicalFile());
+                }
                 if(!destRoot.equals(new File(root.getCanonicalFile(),".trashcan")))continue;
                 File bucket=new File(trash,UUID.randomUUID().toString());
                 if(!bucket.mkdir())continue;
                 File dest=new File(bucket,source.getName());
-                if(!dest.exists()&&source.renameTo(dest))moved++;else bucket.delete();
+                if(!dest.exists()&&source.renameTo(dest)){
+                    moved++;
+                    changedDirs.add(source.getParentFile().getCanonicalFile());
+                    changedDirs.add(destRoot);
+                }else bucket.delete();
             }catch(Exception e){log("Trash move failed",e);}
             final int count=moved;
             a.runOnUiThread(()->{
-                if(a.isFinishing())return;
-                toast(a,"Moved "+count+" of "+selected.size()+" item(s). Unmoved items were kept.");
-                try{call(a,"R",new Class<?>[]{int.class},8);a.invalidateOptionsMenu();}catch(Exception e){log("Unable to refresh file list",e);}
+                if(a.isFinishing()||a.isDestroyed())return;
+                // A successful Trash operation is silent. Only report failures.
+                int failed=selected.size()-count;
+                if(failed>0)toast(a,"Could not move "+failed+" item(s) to Trash. Unmoved originals were kept.");
+                if(!changedDirs.isEmpty())refreshAfterTrash(a,changedDirs);
             });
         },"zu-trash").start();
+    }
+    private static void refreshAfterTrash(Activity a,Set<File> changedDirs){
+        // Match the native file-operation completion callback (ZArchiver.T).
+        // R(8), used previously, refreshes plugin/favorite state, not directory listings.
+        try{
+            Object[] panels=(Object[])field(field(a,"h"),"f");
+            for(int index=0;index<panels.length;index++){
+                Object p=panels[index];
+                if(p==null)continue;
+                try{
+                    File path=localPath(field(p,"c"));
+                    if(path==null)continue;
+                    File current=path.getCanonicalFile();
+                    boolean affected=changedDirs.contains(current);
+                    if(!affected&&(Boolean)call(p,"i")){
+                        // Search results may include files from nested directories.
+                        String prefix=current.getPath();
+                        if(!prefix.endsWith("/"))prefix+="/";
+                        for(File changed:changedDirs)if(changed.getPath().startsWith(prefix)){affected=true;break;}
+                    }
+                    if(affected)call(a,"T",new Class<?>[]{int.class,boolean.class,boolean.class,boolean.class},index,true,true,false);
+                }catch(Exception e){log("Unable to refresh affected panel "+index,e);}
+            }
+        }catch(Exception e){log("Unable to refresh file list",e);}
+        a.invalidateOptionsMenu();
     }
     private static void toast(Context c,String message){Toast.makeText(c,message,Toast.LENGTH_LONG).show();}
 }
