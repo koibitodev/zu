@@ -1,0 +1,12 @@
+# Local configuration and build outputs
+.gradle/
+**/build/
+.idea/
+*.iml
+local.properties
+*.log
+*.mpp
+*.mpe
+*.zip
+*.jar
+!gradle/wrapper/gradle-wrapper.jar

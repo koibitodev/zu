@@ -1,0 +1,85 @@
+name: Build ZArchiver patches
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Bundle version (optional; defaults to gradle.properties)'
+        required: false
+        type: string
+
+permissions:
+  contents: write
+  packages: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - uses: gradle/actions/setup-gradle@v6
+
+      - name: Install Android SDK platform
+        run: sdkmanager "platforms;android-36"
+
+      - name: Build and verify MPP
+        id: bundle
+        env:
+          GITHUB_TOKEN: ${{ secrets.MORPHE_PACKAGES_TOKEN || github.token }}
+          MORPHE_PACKAGES_USER: ${{ secrets.MORPHE_PACKAGES_USER }}
+          REQUESTED_VERSION: ${{ inputs.version }}
+        run: |
+          chmod +x gradlew
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+            version="${GITHUB_REF_NAME#v}"
+          else
+            version="${REQUESTED_VERSION:-$(sed -n 's/^version = //p' gradle.properties)}"
+          fi
+          if [[ ! "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+([+-][0-9A-Za-z.-]+)*$ ]]; then
+            echo "::error::Use a version such as 1.0.0 or 1.0.0-beta.1"
+            exit 1
+          fi
+          ./gradlew :patches:generatePatchesList --no-daemon --no-configuration-cache \
+            "-Pversion=$version" "-Pgpr.user=${MORPHE_PACKAGES_USER:-$GITHUB_ACTOR}" "-Pgpr.key=$GITHUB_TOKEN"
+          bundle="patches/build/libs/patches-$version.mpp"
+          test -s "$bundle"
+          test "$(unzip -p "$bundle" bundle-version.txt)" = "$version"
+          unzip -p "$bundle" META-INF/MANIFEST.MF | tr -d '\r' | grep -Fx "Version: $version"
+          unzip -Z1 "$bundle" | grep -Fx 'extensions/hxreborn/zarchiver-edit-archives.mpe'
+          unzip -Z1 "$bundle" | grep -Fx 'extensions/hxreborn/zarchiver-saved-passwords.mpe'
+          jq --arg version "$version" '.version = $version' patches-list.json > patches-list.tmp
+          mv patches-list.tmp patches-list.json
+          jq -e '(.patches | length > 0) and all(.patches[]; (.compatiblePackages | length > 0) and all(.compatiblePackages[]; .packageName == "ru.zdevs.zarchiver"))' patches-list.json
+          echo "path=$bundle" >> "$GITHUB_OUTPUT"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: ZArchiver-${{ steps.bundle.outputs.version }}
+          path: |
+            ${{ steps.bundle.outputs.path }}
+            patches-list.json
+          if-no-files-found: error
+
+      - name: Publish GitHub release
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BUNDLE: ${{ steps.bundle.outputs.path }}
+        run: |
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" "$BUNDLE" patches-list.json --clobber
+          else
+            gh release create "$GITHUB_REF_NAME" "$BUNDLE" patches-list.json \
+              --verify-tag --title "ZArchiver patches $GITHUB_REF_NAME" --generate-notes
+          fi

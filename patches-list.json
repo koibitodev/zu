@@ -1,0 +1,142 @@
+{
+  "NOTE": "Initial ZArchiver-only snapshot. Regenerate with :patches:generatePatchesList when changing patches.",
+  "version": "1.0.0",
+  "patches": [
+    {
+      "name": "Archive image thumbnails",
+      "description": "Enables the option to show image thumbnails inside archives.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "ru.zdevs.zarchiver",
+          "name": "ZArchiver",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": null,
+          "signatures": [
+            "7727f2807764c3499b9a2c3ff804505dd7468b117feb005804efc78659544db2"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.0.10",
+              "versionCodes": {
+                "ARM64_V8A": 101035,
+                "ARMEABI_V7A": 101035,
+                "X86_64": 101035,
+                "X86": 101035
+              },
+              "isExperimental": false,
+              "minSdk": 14,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Edit files in archives",
+      "description": "Saves changes to files in local ZIP, 7z, and TAR archives. Requires Android 6.0 or later.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "ru.zdevs.zarchiver",
+          "name": "ZArchiver",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": null,
+          "signatures": [
+            "7727f2807764c3499b9a2c3ff804505dd7468b117feb005804efc78659544db2"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.0.10",
+              "versionCodes": {
+                "ARM64_V8A": 101035,
+                "ARMEABI_V7A": 101035,
+                "X86_64": 101035,
+                "X86": 101035
+              },
+              "isExperimental": false,
+              "minSdk": 14,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Saved passwords",
+      "description": "Saves and reuses archive passwords. Requires Android 6.0 or later.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "ru.zdevs.zarchiver",
+          "name": "ZArchiver",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": null,
+          "signatures": [
+            "7727f2807764c3499b9a2c3ff804505dd7468b117feb005804efc78659544db2"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.0.10",
+              "versionCodes": {
+                "ARM64_V8A": 101035,
+                "ARMEABI_V7A": 101035,
+                "X86_64": 101035,
+                "X86": 101035
+              },
+              "isExperimental": false,
+              "minSdk": 14,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Unlock themes",
+      "description": "Enables six color themes in settings.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "ru.zdevs.zarchiver",
+          "name": "ZArchiver",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": null,
+          "signatures": [
+            "7727f2807764c3499b9a2c3ff804505dd7468b117feb005804efc78659544db2"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.0.10",
+              "versionCodes": {
+                "ARM64_V8A": 101035,
+                "ARMEABI_V7A": 101035,
+                "X86_64": 101035,
+                "X86": 101035
+              },
+              "isExperimental": false,
+              "minSdk": 14,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    }
+  ]
+}

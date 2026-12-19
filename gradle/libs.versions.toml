@@ -1,0 +1,17 @@
+[versions]
+morphe-patcher = "2.9.0"
+morphe-patches-library = "2.3.3"
+morphe-extensions-library = "2.3.3"
+smali = "a68ae1212f"
+kotlin-stdlib = "2.5.0"
+animalsniffer = "2.0.1"
+gummy-bears = "0.16.0"
+
+[libraries]
+morphe-patches-library = { module = "app.morphe:morphe-patches-library", version.ref = "morphe-patches-library" }
+morphe-extensions-library = { module = "app.morphe:morphe-extensions-library", version.ref = "morphe-extensions-library" }
+kotlin-stdlib = { module = "org.jetbrains.kotlin:kotlin-stdlib", version.ref = "kotlin-stdlib" }
+android-api-signature = { module = "com.toasttab.android:gummy-bears-api-26", version.ref = "gummy-bears" }
+
+[plugins]
+animalsniffer = { id = "ru.vyarus.animalsniffer", version.ref = "animalsniffer" }
