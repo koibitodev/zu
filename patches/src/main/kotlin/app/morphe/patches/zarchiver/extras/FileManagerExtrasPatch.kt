@@ -1,6 +1,8 @@
 package app.morphe.patches.zarchiver.extras
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
+import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
+import app.morphe.patcher.patch.resourceFile
 import app.morphe.patcher.patch.document
 import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
@@ -14,6 +16,8 @@ import org.w3c.dom.Element
 private const val EXTRAS = "Lapp/hxreborn/extension/zarchiver/extras/FileManagerExtras;"
 private const val ACTIVITY = "Landroid/app/Activity;"
 private const val MENU = "Landroid/view/Menu;"
+private object ExtrasResourceAnchor
+
 private const val MAIN = "Lru/zdevs/zarchiver/ZArchiver;"
 
 @Suppress("unused")
@@ -74,6 +78,26 @@ val fileManagerExtrasPatch = patch(
             if-eqz v0, :stock
             return-void
         """, ExternalLabel("stock", action.implementation!!.instructions.first()))
+
+        // Keep the actual access-state byte for native operations and menus. Re-evaluate
+        // the visual colour on navigation even when two directories have the same state.
+        val header = mutableClassDefBy("La0/c;").methods.single { it.name == "n" && it.parameterTypes.size == 1 && it.parameterTypes.first().toString() == "B" }
+        header.replaceInstruction(2, "nop")
+        val actionBar = header.implementation!!.instructions.withIndex().single {
+            it.value.getReference<MethodReference>()?.let { ref -> ref.definingClass == ACTIVITY && ref.name == "getActionBar" } == true
+        }
+        header.addInstructions(actionBar.index + 2, """
+            invoke-static {p0, p1}, $EXTRAS->headerAttribute(${ACTIVITY}I)I
+            move-result p1
+        """)
+
+        // Resources are native 24dp VectorDrawables, using the app's control tint.
+        for (name in listOf("ic_move_to_trash", "ic_open_editor", "ic_open_in_termux")) {
+            val input = checkNotNull(ExtrasResourceAnchor::class.java.getResourceAsStream("/zarchiver/icons/$name.xml"))
+            val output = resourceFile("res/drawable/$name.xml", false)
+            output.parentFile.mkdirs()
+            input.use { output.outputStream().use(it::copyTo) }
+        }
 
         val main = mutableClassDefBy(MAIN)
         val createMenu = main.methods.single { it.name == "onCreateOptionsMenu" }

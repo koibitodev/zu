@@ -2,7 +2,7 @@
 
 A ZArchiver-only source distribution derived from [hxreborn/morphe-patches](https://github.com/hxreborn/morphe-patches), compatible with the Morphe patching ecosystem. Contains material by hxreborn. This is a modified derivative, not an official ZArchiver or Morphe project.
 
-Upstream snapshot: 1.107.0 (December 17, 2026). The standalone bundle defaults to version 1.0.3.
+Upstream snapshot: 1.107.0 (December 17, 2026). The standalone bundle defaults to version 1.0.4.
 
 ## Supported application
 
@@ -115,3 +115,7 @@ The dedicated source directories, compatibility entry, shared import dependencie
 ## License
 
 The original GPL-3.0 license, NOTICE and third-party license have been preserved. See [LICENSE](LICENSE) and [NOTICE](NOTICE).
+
+### 1.0.4
+
+Theme-aware menu vectors, scoped Android/data and Android/obb header color for authorized access, improved Trash eligibility and Shizuku status. System/root access indicators remain unchanged.

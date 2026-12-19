@@ -91,9 +91,33 @@ public final class FileManagerExtras {
             return binder!=null && binder.pingBinder();
         }catch(Exception e){return false;}
     }
+    private static boolean shizukuAuthorized() {
+        try {
+            return binderReady() && Class.forName("y.a").getField("c").getBoolean(null);
+        } catch(Exception e) { return false; }
+    }
+
+    // Change ONLY the color attribute selected by the stock header renderer.
+    // Never change the actual directory access mode, root flags or permissions.
+    public static int headerAttribute(Activity a, int stock) {
+        if (stock != 0x7f030000 || !"ru.zdevs.zarchiver.ZArchiver".equals(a.getClass().getName())) return stock;
+        try {
+            Object p = panel(a);
+            if (p == null) return stock;
+            File folder = localPath(field(p,"c"));
+            if (folder == null) return stock;
+            String path = folder.getCanonicalPath();
+            String root = Environment.getExternalStorageDirectory().getCanonicalPath();
+            String data = root + "/Android/data", obb = root + "/Android/obb";
+            if (!(path.equals(data) || path.startsWith(data+"/") || path.equals(obb) || path.startsWith(obb+"/"))) return stock;
+            // Actual direct access or a live, authorized Shizuku connection; installation alone is insufficient.
+            if ((folder.canRead() && folder.canWrite()) || shizukuAuthorized()) return 0x7f030008;
+        } catch(Exception ignored) {}
+        return stock;
+    }
     private static String shizukuStatus(Context c) {
         return (!shizukuAvailable(c)?"Manager not found: "+packageName(c):
-            binderReady()?"Shizuku binder connected":"Manager found; start Shizuku and authorize ZArchiver");
+            shizukuAuthorized()?"Shizuku connected and authorized":binderReady()?"Shizuku connected; authorize ZArchiver":"Manager found; start Shizuku and authorize ZArchiver");
     }
     private static void log(String message,Exception e){Log.w("ZuExtras",message,e);}
     public static void settings(PreferenceFragment f) {
@@ -263,6 +287,19 @@ public final class FileManagerExtras {
         }
         return out;
     }
+    private static boolean trashAllowed(List<File> files) {
+        if(files.isEmpty())return false;
+        try {
+            File root=Environment.getExternalStorageDirectory().getCanonicalFile();
+            String base=root.getPath()+"/", trash=base+".trashcan";
+            for(File file:files){
+                String path=file.getCanonicalPath();
+                if(!path.startsWith(base)||path.equals(trash)||path.startsWith(trash+"/")||
+                    trash.startsWith(path+"/")||file.getParentFile()==null||!file.getParentFile().canWrite())return false;
+            }
+            return true;
+        }catch(Exception e){return false;}
+    }
     private static boolean editorAllowed(Context c,String name) {
         int dot=name.lastIndexOf('.');
         String ext=dot<0?"":name.substring(dot+1).toLowerCase(Locale.ROOT);
@@ -299,14 +336,20 @@ public final class FileManagerExtras {
             a.startActivity(i);
         }catch(Exception e){log("Unable to open editor",e);toast(a,"Unable to open text editor");}
     }
-    private static Drawable icon(Context c,int resource){
-        Drawable d=c.getDrawable(resource);
-        if(d==null)return null;
-        d=d.mutate();TypedValue value=new TypedValue();
-        if(c.getTheme().resolveAttribute(android.R.attr.textColorPrimary,value,true)){
-            try{d.setTint(value.resourceId!=0?c.getColorStateList(value.resourceId).getDefaultColor():value.data);}catch(Exception ignored){}
+    private static Drawable icon(Context c,String name) {
+        int id=c.getResources().getIdentifier(name,"drawable",c.getPackageName());
+        if(id==0)return null;
+        try { return c.getDrawable(id); } catch(Exception e){log("Unable to load menu icon "+name,e);return null;}
+    }
+    // Native framework menus sometimes suppress optional icons. Enable them before
+    // presentation, including subclasses used by submenus; fail safely on OEM restrictions.
+    private static void showIcons(Menu m) {
+        for(Class<?> cls=m.getClass();cls!=null;cls=cls.getSuperclass()){
+            try {
+                Method method=cls.getDeclaredMethod("setOptionalIconsVisible",boolean.class);
+                method.setAccessible(true);method.invoke(m,true);break;
+            }catch(NoSuchMethodException ignored){}catch(Exception e){break;}
         }
-        return d;
     }
     private static boolean containsAction(List<?> items,int id) throws Exception {
         for(Object item:items)if((Integer)field(item,"c")==id)return true;
@@ -316,18 +359,20 @@ public final class FileManagerExtras {
     public static void contextMenu(Object builder,List items,Object panel,int[] indices,int flags) {
         try {
             Context c=(Context)field(builder,"a");
+            Context iconContext=(Context)field(builder,"b");
+            if(indices==null||indices.length==0)return;
             Object selection=call(panel,"a",new Class<?>[]{int[].class},indices);
             String group=indices.length>1?"multiple":(flags&1)==0?"tap":((Boolean)call(selection,"e",new Class<?>[]{int.class},0)?"folder":"file");
             if(!items.isEmpty()){
                 Class<?> type=items.get(0).getClass();
-                if(!files(selection).isEmpty()&&containsAction(items,23)&&visible(c,group,TRASH)) {
+                if(trashAllowed(files(selection))&&containsAction(items,23)&&visible(c,group,TRASH)) {
                     for(Object item:new ArrayList<>(items))if((Integer)field(item,"c")==23){
-                        Object extra=type.getConstructor(int.class,String.class,Drawable.class).newInstance(TRASH,"Trash",icon(c,android.R.drawable.ic_menu_revert));
+                        Object extra=type.getConstructor(int.class,String.class,Drawable.class).newInstance(TRASH,"Trash",icon(iconContext,"ic_move_to_trash"));
                         items.add(items.indexOf(item)+1,extra);break;
                     }
                 }
                 if(editorUri(c,selection)!=null&&visible(c,group,EDIT)){
-                    Object extra=type.getConstructor(int.class,String.class,Drawable.class).newInstance(EDIT,"Open Editor",icon(c,android.R.drawable.ic_menu_edit));
+                    Object extra=type.getConstructor(int.class,String.class,Drawable.class).newInstance(EDIT,"Open Editor",icon(iconContext,"ic_open_editor"));
                     int insert=0;
                     while(insert<items.size()&&((Integer)field(items.get(insert),"c")==1||(Integer)field(items.get(insert),"c")==3))insert++;
                     items.add(insert,extra);
@@ -362,6 +407,8 @@ public final class FileManagerExtras {
             if(m.findItem(TERMUX)==null)m.add(0,TERMUX,100,"Open in Termux").setShowAsAction(MenuItem.SHOW_AS_ACTION_NEVER);
             MenuItem term=m.findItem(TERMUX);
             term.setVisible(visible(a,"overflow",TERMUX));
+            term.setIcon(icon(a,"ic_open_in_termux"));
+            showIcons(m);
             term.setOnMenuItemClickListener(item->{openTermux(a);return true;});
             MenuItem tools=m.findItem(res(a,"bMenuTool"));
             if(tools!=null&&tools.hasSubMenu()){
@@ -380,14 +427,15 @@ public final class FileManagerExtras {
         if(parent!=null&&parent.hasSubMenu())reorder(a,parent.getSubMenu(),group,false);
     }
     private static void ensureTools(Activity a,Menu m){
-        if(m.findItem(TOOL_TRASH)==null)m.add(0,TOOL_TRASH,100,"Trash").setIcon(icon(a,android.R.drawable.ic_menu_revert));
-        if(m.findItem(TOOL_EDIT)==null)m.add(0,TOOL_EDIT,101,"Open Editor").setIcon(icon(a,android.R.drawable.ic_menu_edit));
+        showIcons(m);
+        if(m.findItem(TOOL_TRASH)==null)m.add(0,TOOL_TRASH,100,"Trash").setIcon(icon(a,"ic_move_to_trash"));
+        if(m.findItem(TOOL_EDIT)==null)m.add(0,TOOL_EDIT,101,"Open Editor").setIcon(icon(a,"ic_open_editor"));
         MenuItem trash=m.findItem(TOOL_TRASH),edit=m.findItem(TOOL_EDIT);
         trash.setOnMenuItemClickListener(i->menuAction(a,TOOL_TRASH));
         edit.setOnMenuItemClickListener(i->menuAction(a,TOOL_EDIT));
         try{
             Object selection=selected(a);
-            trash.setVisible(visible(a,"tools",TOOL_TRASH)&&!files(selection).isEmpty());
+            trash.setVisible(visible(a,"tools",TOOL_TRASH)&&trashAllowed(files(selection)));
             edit.setVisible(visible(a,"tools",TOOL_EDIT)&&editorUri(a,selection)!=null);
             MenuItem del=m.findItem(res(a,"bDelete"));
             trash.setEnabled(del!=null&&del.isEnabled());
@@ -396,6 +444,7 @@ public final class FileManagerExtras {
     public static void opened(Activity a,Menu m) {
         if(m==null)return;
         try{
+            showIcons(m);
             if(m instanceof SubMenu && ((SubMenu)m).getItem().getItemId()==res(a,"bMenuTool"))ensureTools(a,m);
             else {
                 MenuItem term=m.findItem(TERMUX);
