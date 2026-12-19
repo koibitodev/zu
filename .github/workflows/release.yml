@@ -64,6 +64,13 @@ jobs:
           unzip -Z1 "$bundle" | grep -Fx 'extensions/hxreborn/zarchiver-edit-archives.mpe'
           unzip -Z1 "$bundle" | grep -Fx 'extensions/hxreborn/zarchiver-saved-passwords.mpe'
           unzip -Z1 "$bundle" | grep -Fx 'extensions/hxreborn/zarchiver-file-manager-extras.mpe'
+          # Validate all license resources the runtime LicenseFilesPatch requires.
+          for source in LICENSE NOTICE third-party/licenses/Apache-2.0.txt; do
+            entry="hxreborn/license/${source##*/}"
+            unzip -Z1 "$bundle" | grep -Fx "$entry"
+            test -s "$source"
+            unzip -p "$bundle" "$entry" | cmp - "$source"
+          done
           jq --arg version "$version" '.version = $version' patches-list.json > patches-list.tmp
           mv patches-list.tmp patches-list.json
           jq -e '(.patches | length > 0) and all(.patches[]; (.compatiblePackages | length > 0) and all(.compatiblePackages[]; .packageName == "ru.zdevs.zarchiver"))' patches-list.json
