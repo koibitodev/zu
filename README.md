@@ -119,3 +119,9 @@ The original GPL-3.0 license, NOTICE and third-party license have been preserved
 ### 1.0.4
 
 Theme-aware menu vectors, scoped Android/data and Android/obb header color for authorized access, improved Trash eligibility and Shizuku status. System/root access indicators remain unchanged.
+
+## Termux integration (development)
+
+The Termux integration patch registers one native virtual storage location named Termux, with `home` and `usr` beneath it, using the companion provider in koibitodev/termux. Existing plugin file operations are reused, with a dedicated transactional copy-to-Termux path. In patched Termux Settings enable File Manager Integration and explicitly authorize the installed ZArchiver certificate. Both apps retain their package names and do not need matching signing keys.
+
+This branch is an unverified development implementation for ZArchiver 1.0.10, versionCode 101035. No release is intended until build, patch application and Android runtime acceptance tests pass. Direct editor and archive write integration, full permissions/link UI, terminal launch and cancellation/regression verification remain incomplete. Use only disposable test files. The build could not run locally because the Gradle distribution download was blocked.

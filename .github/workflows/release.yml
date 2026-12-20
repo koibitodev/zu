@@ -2,8 +2,6 @@ name: Build ZArchiver patches
 
 on:
   push:
-    branches:
-      - 'zu-extras'
     tags:
       - 'v*'
   workflow_dispatch:
@@ -59,12 +57,14 @@ jobs:
             "-Pversion=$version" "-Pgpr.user=${MORPHE_PACKAGES_USER:-$GITHUB_ACTOR}" "-Pgpr.key=$GITHUB_TOKEN"
           bundle="patches/build/libs/patches-$version.mpp"
           test -s "$bundle"
+          unzip -tq "$bundle"
+          unzip -p "$bundle" patch-catalog.tsv > "$RUNNER_TEMP/catalog.tsv"
+          test -s "$RUNNER_TEMP/catalog.tsv"
+          LC_ALL=C sort config/expected-payloads.txt > "$RUNNER_TEMP/expected-payloads.txt"
+          unzip -Z1 "$bundle" | grep '\.mpe$' | LC_ALL=C sort > "$RUNNER_TEMP/actual-payloads.txt"
+          diff -u "$RUNNER_TEMP/expected-payloads.txt" "$RUNNER_TEMP/actual-payloads.txt"
           test "$(unzip -p "$bundle" bundle-version.txt)" = "$version"
           unzip -p "$bundle" META-INF/MANIFEST.MF | tr -d '\r' | grep -Fx "Version: $version"
-          unzip -Z1 "$bundle" | grep -Fx 'extensions/hxreborn/zarchiver-edit-archives.mpe'
-          unzip -Z1 "$bundle" | grep -Fx 'extensions/hxreborn/zarchiver-saved-passwords.mpe'
-          unzip -Z1 "$bundle" | grep -Fx 'extensions/hxreborn/zarchiver-file-manager-extras.mpe'
-          # Validate all license resources the runtime LicenseFilesPatch requires.
           for source in LICENSE NOTICE third-party/licenses/Apache-2.0.txt; do
             entry="hxreborn/license/${source##*/}"
             unzip -Z1 "$bundle" | grep -Fx "$entry"
@@ -73,7 +73,9 @@ jobs:
           done
           jq --arg version "$version" '.version = $version' patches-list.json > patches-list.tmp
           mv patches-list.tmp patches-list.json
-          jq -e '(.patches | length > 0) and all(.patches[]; (.compatiblePackages | length > 0) and all(.compatiblePackages[]; .packageName == "ru.zdevs.zarchiver"))' patches-list.json
+          jq -S 'sort_by(.packageName,.name)' config/expected-patches.json > "$RUNNER_TEMP/expected-patches.json"
+          jq -S '[.patches[] as $patch | $patch.compatiblePackages[] | {packageName: .packageName, name: $patch.name}] | sort_by(.packageName,.name)' patches-list.json > "$RUNNER_TEMP/actual-patches.json"
+          diff -u "$RUNNER_TEMP/expected-patches.json" "$RUNNER_TEMP/actual-patches.json"
           echo "path=$bundle" >> "$GITHUB_OUTPUT"
           echo "version=$version" >> "$GITHUB_OUTPUT"
 

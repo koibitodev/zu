@@ -1,0 +1,26 @@
+[
+  {
+    "packageName": "ru.zdevs.zarchiver",
+    "name": "Archive image thumbnails"
+  },
+  {
+    "packageName": "ru.zdevs.zarchiver",
+    "name": "Edit files in archives"
+  },
+  {
+    "packageName": "ru.zdevs.zarchiver",
+    "name": "File manager extras"
+  },
+  {
+    "packageName": "ru.zdevs.zarchiver",
+    "name": "Saved passwords"
+  },
+  {
+    "packageName": "ru.zdevs.zarchiver",
+    "name": "Unlock themes"
+  },
+  {
+    "packageName": "ru.zdevs.zarchiver",
+    "name": "Termux integration"
+  }
+]
