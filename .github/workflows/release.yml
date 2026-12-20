@@ -2,6 +2,8 @@ name: Build ZArchiver patches
 
 on:
   push:
+    branches:
+      - 'ci-integration-build'
     tags:
       - 'v*'
   workflow_dispatch:
