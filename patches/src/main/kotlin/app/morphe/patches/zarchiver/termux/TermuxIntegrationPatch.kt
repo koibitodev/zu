@@ -11,10 +11,12 @@ import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.patches.shared.misc.extension.extendWithLicensed
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
+import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import org.w3c.dom.Element
 
 private const val NS = "http://schemas.android.com/apk/res/android"
 private const val CLIENT = "Lapp/hxreborn/extension/zarchiver/termux/BridgeClient;"
+private const val UI = "Lapp/hxreborn/extension/zarchiver/termux/BridgeUI;"
 private val bridgePayload = patch {
     extendWithLicensed("extensions/hxreborn/zarchiver-termux-bridge.mpe")
 }
@@ -36,6 +38,35 @@ val termuxIntegrationPatch = patch(
                 queries.appendChild(pkg)
             }
         }
+        val pathConstructor = mutableClassDefBy("Lg0/h;").methods.single {
+            it.name == "<init>" && it.parameterTypes.map(CharSequence::toString) == listOf("Ljava/lang/String;")
+        }
+        pathConstructor.addInstructions(1, """
+            invoke-static {p0, p1}, $UI->restoreFavorite(Ljava/lang/Object;Ljava/lang/String;)Z
+            move-result v0
+            if-eqz v0, :stock
+            return-void
+        """, ExternalLabel("stock", pathConstructor.implementation!!.instructions[1]))
+        val serialize = mutableClassDefBy("Lb0/e;").methods.single { it.name == "toString" }
+        val raw = serialize.implementation!!.instructions.withIndex().single {
+            it.value.getReference<MethodReference>()?.let { r -> r.definingClass == "Lg0/h;" && r.name == "r" } == true
+        }
+        serialize.replaceInstruction(raw.index, "invoke-static {v1}, $UI->serializePath(Ljava/lang/Object;)Ljava/lang/String;")
+        val contextMenu = mutableClassDefBy("Lg0/g;").methods.single { it.name == "c" && it.parameterTypes.size == 6 }
+        val empty = contextMenu.implementation!!.instructions.withIndex().single {
+            it.value.getReference<MethodReference>()?.let { r -> r.definingClass == "Ljava/util/ArrayList;" && r.name == "isEmpty" } == true
+        }
+        contextMenu.addInstructions(empty.index, "invoke-static {v14, v3, v8, v15}, $UI->menu(Ljava/lang/Object;Ljava/util/List;Ljava/lang/Object;[I)V")
+        val action = mutableClassDefBy("Lru/zdevs/zarchiver/a;").methods.single { it.name == "n" && it.parameterTypes.size == 3 }
+        action.addInstructions(0, """
+            move-object/from16 v0, p0
+            move-object/from16 v1, p1
+            move/from16 v2, p3
+            invoke-static {v0, v1, v2}, $UI->action(Ljava/lang/Object;Landroid/app/Activity;I)Z
+            move-result v0
+            if-eqz v0, :stock
+            return-void
+        """, ExternalLabel("stock", action.implementation!!.instructions.first()))
         val connector = mutableClassDefBy("Lk0/c;")
         val discovery = connector.methods.single { it.name == "h" && it.parameterTypes.map(CharSequence::toString) == listOf("Landroid/content/Context;") }
         val ready = discovery.implementation!!.instructions.withIndex().single {

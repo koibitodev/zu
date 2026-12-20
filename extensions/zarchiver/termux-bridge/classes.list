@@ -1,2 +1,4 @@
 app/hxreborn/extension/zarchiver/termux/BridgeClient
 app/hxreborn/extension/zarchiver/termux/BridgeClient$Transaction
+app/hxreborn/extension/zarchiver/termux/BridgeUI
+app/hxreborn/extension/zarchiver/termux/BridgeUI$Result
