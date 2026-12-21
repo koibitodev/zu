@@ -41,49 +41,64 @@ public final class BridgeClient {
         if(result==null || result.getInt("_ret",1)!=0) throw new IOException(result==null ? "Termux bridge unavailable" : result.getString("_text","Termux operation failed"));
         return result;
     }
+    private static void commit(ContentProviderClient client,Uri uri,long transferred) throws Exception {
+        call(client,normalize(uri).buildUpon().appendQueryParameter("bridge_bytes",Long.toString(transferred)).build(),"flush");
+    }
     private static void abort(ContentProviderClient client, Uri uri) {
         try { call(client,uri,"abort"); } catch(Exception ignored) { }
     }
     private static ParcelFileDescriptor open(ContentProviderClient client,Uri uri,long size) throws Exception {
-        if(client==null || size<0) throw new IOException("Termux requires a known transfer length");
-        ParcelFileDescriptor fd=client.openFile(normalize(uri),"w"+size);
+        if(client==null || size< -1) throw new IOException("Invalid Termux transfer length");
+        Uri target=normalize(uri).buildUpon().appendQueryParameter("bridge_size",Long.toString(size)).build();
+        ParcelFileDescriptor fd=client.openFile(target,"w");
         if(fd==null) throw new IOException("Cannot open Termux transfer");
         return fd;
     }
     public static OutputStream output(ContentProviderClient client,Uri uri,long size) throws FileNotFoundException {
-        try { return new Transaction(client,uri,open(client,uri,size),size); }
+        try { if(size<0)throw new IOException("Unknown length requires explicit copy"); return new Transaction(client,uri,open(client,uri,size),size); }
         catch(Exception e) { close(client); FileNotFoundException f=new FileNotFoundException(e.getMessage()); f.initCause(e); throw f; }
     }
     public static boolean copy(ContentProviderClient client,Uri uri,Object source,Object task) {
         boolean started=false;
+        String filename=uri==null?"Termux":uri.getLastPathSegment();
         try {
-            Method sizeMethod=source.getClass().getMethod("o");
-            Method inputMethod=source.getClass().getMethod("w");
-            Method cancelled=task.getClass().getMethod("isCancelled");
-            Method progress=task.getClass().getMethod("c",long.class);
-            long size=((Number)sizeMethod.invoke(source)).longValue();
+            Class<?> fileType=Class.forName("g0.f");
+            Class<?> taskType=Class.forName("r0.g");
+            Method cancelled=taskType.getMethod("isCancelled");
+            Method progress=Class.forName("r0.a").getMethod("c",long.class);
+            long size=((Number)fileType.getMethod("o").invoke(source)).longValue();
             if ((Boolean)cancelled.invoke(task)) return false;
-            ParcelFileDescriptor fd=open(client,uri,size);
-            started=true;
+            ParcelFileDescriptor sourceFd=(ParcelFileDescriptor)fileType.getMethod("v",int.class).invoke(source,ParcelFileDescriptor.MODE_READ_ONLY);
+            if(sourceFd==null)throw new IOException("Cannot open source");
             long total=0;
-            try (OutputStream out=new ParcelFileDescriptor.AutoCloseOutputStream(fd); InputStream in=(InputStream)inputMethod.invoke(source)) {
-                byte[] buffer=new byte[65536]; int count;
-                while ((count=in.read(buffer))!=-1) {
-                    if((Boolean)cancelled.invoke(task)) throw new IOException("Transfer cancelled");
-                    total+=count;
-                    if(total>size) throw new IOException("Source changed during transfer");
-                    out.write(buffer,0,count);
-                    progress.invoke(task,(long)count);
+            try (InputStream in=new ParcelFileDescriptor.AutoCloseInputStream(sourceFd)) {
+                long stat=sourceFd.getStatSize();
+                if(stat>=0)size=stat;
+                else if(size<=0)size=-1;
+                ParcelFileDescriptor fd=open(client,uri,size);
+                started=true;
+                try(OutputStream out=new ParcelFileDescriptor.AutoCloseOutputStream(fd)){
+                    byte[] buffer=new byte[65536]; int count;
+                    while ((count=in.read(buffer))!=-1) {
+                        if((Boolean)cancelled.invoke(task)) throw new IOException("Transfer cancelled");
+                        if(count==0)continue;
+                        total+=count;
+                        if(size>=0 && total>size) throw new IOException("Source changed during transfer");
+                        out.write(buffer,0,count);
+                        progress.invoke(task,(long)count);
+                    }
+                    out.flush();
                 }
-                out.flush();
             }
-            if(total!=size || (Boolean)cancelled.invoke(task)) throw new IOException("Incomplete or cancelled transfer");
-            call(client,uri,"flush");
+            if((size>=0 && total!=size) || (Boolean)cancelled.invoke(task)) throw new IOException("Incomplete or cancelled transfer");
+            commit(client,uri,total);
             started=false;
             return true;
         } catch(Exception e) {
-            android.util.Log.w("TermuxBridge","Transfer failed",e);
-            try { Class.forName("ru.zdevs.zarchiver.ZApp").getMethod("j",String.class).invoke(null,e.getMessage()==null?"Termux transfer failed":e.getMessage()); } catch(Exception ignored) { }
+            Throwable cause=e instanceof java.lang.reflect.InvocationTargetException && e.getCause()!=null?e.getCause():e;
+            String detail=cause.getMessage()==null?cause.getClass().getSimpleName():cause.getMessage();
+            android.util.Log.w("TermuxBridge","Transfer failed: "+detail,cause);
+            try { Class.forName("r0.g").getMethod("m",String.class,String.class).invoke(task,filename,detail); } catch(Exception ignored) { }
             return false;
         } finally {
             if(started) abort(client,uri);
@@ -118,7 +133,7 @@ public final class BridgeClient {
                 while((n=in.read(bytes))!=-1) out.write(bytes,0,n);
                 out.flush();
             }
-            call(client,uri,"flush");
+            commit(client,uri,temp.length());
             started=false;
             return Class.forName("ru.zdevs.zarchiver.ZTextEditor$r").getConstructor(boolean.class).newInstance(flag);
         } catch(Exception ex) {
@@ -153,8 +168,9 @@ public final class BridgeClient {
             try {
                 out.close();
                 if(failed || total!=size) throw new IOException("Incomplete transfer; original preserved");
-                call(client,uri,"flush");
+                commit(client,uri,total);
             } catch(Exception e) { abort(client,uri); throw new IOException(e); } finally { BridgeClient.close(client); }
         }
     }
 }
+

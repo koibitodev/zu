@@ -525,33 +525,55 @@ public final class FileManagerExtras {
             .setNegativeButton(android.R.string.cancel,null)
             .setPositiveButton(android.R.string.ok,(d,w)->moveToTrash(a,snapshot)).show();
     }
+    private static File newTrashBucket(File trash) throws java.io.IOException {
+        for(int i=0;i<128;i++){
+            File bucket=new File(trash,UUID.randomUUID().toString().substring(0,6));
+            if(bucket.mkdir())return bucket;
+        }
+        throw new java.io.IOException("Unable to allocate a Trash folder");
+    }
+    private static boolean occupied(File file) throws android.system.ErrnoException {
+        try{android.system.Os.lstat(file.getAbsolutePath());return true;}
+        catch(android.system.ErrnoException e){if(e.errno==android.system.OsConstants.ENOENT)return false;throw e;}
+    }
     private static void moveToTrash(Activity a,List<File> selected){
         new Thread(()->{
             int moved=0;
             Set<File> changedDirs=new HashSet<>();
             File root=Environment.getExternalStorageDirectory(),trash=new File(root,".trashcan");
-            for(File source:selected)try{
-                File canonical=source.getCanonicalFile(),destRoot=trash.getCanonicalFile();
-                String src=canonical.getPath(),dst=destRoot.getPath();
-                if(!src.startsWith(root.getCanonicalPath()+"/")||src.equals(dst)||src.startsWith(dst+"/")||dst.startsWith(src+"/"))continue;
-                if(!trash.isDirectory()){
-                    if(!trash.mkdir())continue;
-                    changedDirs.add(root.getCanonicalFile());
-                }
-                if(!destRoot.equals(new File(root.getCanonicalFile(),".trashcan")))continue;
-                File bucket=new File(trash,UUID.randomUUID().toString());
-                if(!bucket.mkdir())continue;
-                File dest=new File(bucket,source.getName());
-                if(!dest.exists()&&source.renameTo(dest)){
-                    moved++;
-                    changedDirs.add(source.getParentFile().getCanonicalFile());
-                    changedDirs.add(destRoot);
-                }else bucket.delete();
-            }catch(Exception e){log("Trash move failed",e);}
+            synchronized(FileManagerExtras.class){
+                File bucket=null;
+                try{
+                    File canonicalRoot=root.getCanonicalFile();
+                    if(!trash.isDirectory()){
+                        if(!trash.mkdir())throw new java.io.IOException("Unable to create Trash");
+                        changedDirs.add(canonicalRoot);
+                    }
+                    File destRoot=trash.getCanonicalFile();
+                    if(!destRoot.equals(new File(canonicalRoot,".trashcan")))throw new java.io.IOException("Invalid Trash path");
+                    if(selected.size()>1)bucket=newTrashBucket(trash);
+                    for(File source:selected)try{
+                        File canonical=source.getCanonicalFile();
+                        String src=canonical.getPath(),dst=destRoot.getPath();
+                        if(!src.startsWith(canonicalRoot.getPath()+"/")||src.equals(dst)||src.startsWith(dst+"/")||dst.startsWith(src+"/"))continue;
+                        File direct=new File(trash,source.getName());
+                        if(bucket==null&&occupied(direct))bucket=newTrashBucket(trash);
+                        File dest=bucket==null?direct:new File(bucket,source.getName());
+                        for(int n=2;bucket!=null&&occupied(dest);n++)dest=new File(bucket,source.getName()+" ("+n+")");
+                        if(android.os.Build.VERSION.SDK_INT>=26){
+                            java.nio.file.Files.move(source.toPath(),dest.toPath());
+                        }else if(occupied(dest)||!source.renameTo(dest))continue;
+                        moved++;
+                        changedDirs.add(source.getParentFile().getCanonicalFile());
+                        changedDirs.add(destRoot);
+                        if(bucket!=null)changedDirs.add(bucket.getCanonicalFile());
+                    }catch(Exception e){log("Trash move failed",e);}
+                }catch(Exception e){log("Trash setup failed",e);}
+                finally{if(bucket!=null&&moved==0)bucket.delete();}
+            }
             final int count=moved;
             a.runOnUiThread(()->{
                 if(a.isFinishing()||a.isDestroyed())return;
-                // A successful Trash operation is silent. Only report failures.
                 int failed=selected.size()-count;
                 if(failed>0)toast(a,"Could not move "+failed+" item(s) to Trash. Unmoved originals were kept.");
                 if(!changedDirs.isEmpty())refreshAfterTrash(a,changedDirs);
@@ -585,3 +607,4 @@ public final class FileManagerExtras {
     }
     private static void toast(Context c,String message){Toast.makeText(c,message,Toast.LENGTH_LONG).show();}
 }
+

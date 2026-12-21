@@ -11,6 +11,7 @@ import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.patches.shared.misc.extension.zarchiverFileManagerExtrasExtensionPatch
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
+import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import org.w3c.dom.Element
 
 private const val EXTRAS = "Lapp/hxreborn/extension/zarchiver/extras/FileManagerExtras;"
@@ -30,6 +31,17 @@ val fileManagerExtrasPatch = patch(
 
     execute {
         // This version's obfuscated classes and registers are verified against 101035.
+        val favorites = mutableClassDefBy("Ls0/a;").methods.single { it.name == "b" && it.parameterTypes.isEmpty() && it.returnType == "V" }
+        val rootLabel = favorites.implementation!!.instructions.withIndex().single {
+            it.value.getReference<StringReference>()?.string == "ROOT"
+        }
+        val rootAdd = favorites.implementation!!.instructions.withIndex().first {
+            it.index > rootLabel.index && it.value.getReference<MethodReference>()?.let { ref ->
+                ref.definingClass == "Ljava/util/ArrayList;" && ref.name == "add"
+            } == true
+        }
+        favorites.replaceInstruction(rootAdd.index, "nop")
+
         val settings = mutableClassDefBy("Lru/zdevs/zarchiver/activity/SettingsDlg\$SettingsFragment;")
             .methods.single { it.name == "onActivityCreated" }
         settings.addInstructions(0, "invoke-static/range {p0 .. p0}, $EXTRAS->settings(Landroid/preference/PreferenceFragment;)V")
@@ -158,3 +170,4 @@ val fileManagerExtrasPatch = patch(
         }
     }
 }
+
