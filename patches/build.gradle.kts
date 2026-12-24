@@ -57,7 +57,15 @@ animalsniffer {
 
 tasks {
     processResources {
-        from(rootProject.files("LICENSE", "NOTICE", "third-party/licenses/Apache-2.0.txt")) { into("hxreborn/license") }
+        val bundledLicenses = rootProject.files("LICENSE", "NOTICE", "third-party/licenses/Apache-2.0.txt")
+        doFirst {
+            bundledLicenses.files.forEach { license ->
+                check(license.isFile && license.length() > 0L) {
+                    "Missing or empty bundled license source: ${license.path}"
+                }
+            }
+        }
+        from(bundledLicenses) { into("hxreborn/license") }
     }
 
     jar {

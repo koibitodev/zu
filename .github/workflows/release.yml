@@ -2,6 +2,8 @@ name: Build ZArchiver patches
 
 on:
   push:
+    branches:
+      - 'zu-extras'
     tags:
       - 'v*'
   workflow_dispatch:
@@ -29,7 +31,12 @@ jobs:
       - uses: gradle/actions/setup-gradle@v6
 
       - name: Install Android SDK platform
-        run: sdkmanager "platforms;android-36"
+        run: |
+          export ANDROID_HOME="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          echo "ANDROID_HOME=$ANDROID_HOME" >> "$GITHUB_ENV"
+          sdkmanager="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          if [[ ! -x "$sdkmanager" ]]; then sdkmanager="$(command -v sdkmanager)"; fi
+          "$sdkmanager" "platforms;android-36"
 
       - name: Build and verify MPP
         id: bundle
@@ -56,6 +63,14 @@ jobs:
           unzip -p "$bundle" META-INF/MANIFEST.MF | tr -d '\r' | grep -Fx "Version: $version"
           unzip -Z1 "$bundle" | grep -Fx 'extensions/hxreborn/zarchiver-edit-archives.mpe'
           unzip -Z1 "$bundle" | grep -Fx 'extensions/hxreborn/zarchiver-saved-passwords.mpe'
+          unzip -Z1 "$bundle" | grep -Fx 'extensions/hxreborn/zarchiver-file-manager-extras.mpe'
+          # Validate all license resources the runtime LicenseFilesPatch requires.
+          for source in LICENSE NOTICE third-party/licenses/Apache-2.0.txt; do
+            entry="hxreborn/license/${source##*/}"
+            unzip -Z1 "$bundle" | grep -Fx "$entry"
+            test -s "$source"
+            unzip -p "$bundle" "$entry" | cmp - "$source"
+          done
           jq --arg version "$version" '.version = $version' patches-list.json > patches-list.tmp
           mv patches-list.tmp patches-list.json
           jq -e '(.patches | length > 0) and all(.patches[]; (.compatiblePackages | length > 0) and all(.compatiblePackages[]; .packageName == "ru.zdevs.zarchiver"))' patches-list.json

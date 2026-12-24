@@ -17,10 +17,15 @@ private val LICENSE_FILES = mapOf(
     "hxreborn/license/Apache-2.0.txt" to "HXREBORN_APACHE-2.0.TXT",
 )
 
+private object LicenseResourceAnchor
+
 internal val licenseFilesPatch = patch {
     execute {
         LICENSE_FILES.forEach { (bundled, target) ->
-            openBundledResource(bundled).use { input -> resourceFile(target, false).outputStream().use(input::copyTo) }
+            val input = checkNotNull(LicenseResourceAnchor::class.java.getResourceAsStream("/$bundled")) {
+                "Missing bundled license: $bundled"
+            }
+            input.use { resourceFile(target, false).outputStream().use(it::copyTo) }
         }
     }
 }
