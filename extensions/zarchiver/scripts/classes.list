@@ -1,0 +1,7 @@
+app/hxreborn/extension/zarchiver/scripts/ScriptActivity
+app/hxreborn/extension/zarchiver/scripts/ScriptEngine
+app/hxreborn/extension/zarchiver/scripts/ScriptFile
+app/hxreborn/extension/zarchiver/scripts/ScriptHost
+app/hxreborn/extension/zarchiver/scripts/ScriptStore
+app/hxreborn/extension/zarchiver/scripts/ScriptHooks
+app/hxreborn/extension/zarchiver/scripts/ScriptHooks$1

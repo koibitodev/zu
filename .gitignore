@@ -10,3 +10,5 @@ local.properties
 *.zip
 *.jar
 !gradle/wrapper/gradle-wrapper.jar
+
+/patches/src/main/resources/zarchiver/scripts/native/

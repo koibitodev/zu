@@ -22,5 +22,9 @@
   {
     "packageName": "ru.zdevs.zarchiver",
     "name": "Termux integration"
+  },
+  {
+    "packageName": "ru.zdevs.zarchiver",
+    "name": "Scripts"
   }
 ]

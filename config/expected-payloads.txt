@@ -2,3 +2,4 @@ extensions/hxreborn/zarchiver-edit-archives.mpe
 extensions/hxreborn/zarchiver-file-manager-extras.mpe
 extensions/hxreborn/zarchiver-saved-passwords.mpe
 extensions/hxreborn/zarchiver-termux-bridge.mpe
+extensions/hxreborn/zarchiver-scripts.mpe

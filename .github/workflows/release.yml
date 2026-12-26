@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - 'ci-integration-build'
+      - 'scripts'
     tags:
       - 'v*'
   workflow_dispatch:
@@ -38,6 +39,11 @@ jobs:
           if [[ ! -x "$sdkmanager" ]]; then sdkmanager="$(command -v sdkmanager)"; fi
           "$sdkmanager" "platforms;android-36"
 
+      - name: Build QuickJS native libraries
+        run: |
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;27.2.12479018"
+          ANDROID_NDK_HOME="$ANDROID_HOME/ndk/27.2.12479018" bash native/scripts/build.sh
+
       - name: Build and verify MPP
         id: bundle
         env:
@@ -59,6 +65,9 @@ jobs:
             "-Pversion=$version" "-Pgpr.user=${MORPHE_PACKAGES_USER:-$GITHUB_ACTOR}" "-Pgpr.key=$GITHUB_TOKEN"
           bundle="patches/build/libs/patches-$version.mpp"
           test -s "$bundle"
+          for abi in arm64-v8a armeabi-v7a x86_64 x86; do
+            unzip -p "$bundle" "zarchiver/scripts/native/$abi.so" | cmp - "patches/src/main/resources/zarchiver/scripts/native/$abi.so"
+          done
           unzip -tq "$bundle"
           unzip -p "$bundle" patch-catalog.tsv > "$RUNNER_TEMP/catalog.tsv"
           test -s "$RUNNER_TEMP/catalog.tsv"
